@@ -51,6 +51,9 @@ Usage of ./SourcePoint:
         Appends a value to HTTP-Get and HTTP-Post server output (default "50")
   -Forwarder
         Enabled the X-forwarded-For header (Good for when your C2 is behind a redirector)
+  -Header key:value (repeatable)
+        User defined custom HTTP header added to the HTTP GET and HTTP POST sections of the profile. Repeatable - one header per occurrence. Useful when a proxy/redirector routes traffic to the correct team server endpoint based on the header value:
+        Example: -Header "uplink:8675309" -Header "route:alpha"
   -Host string
         Team server domain name
   -Httplib string
@@ -235,6 +238,7 @@ This part of your profile modifies how the beacon operators. Some of the feature
 * Checkin Delay - Delays Beacon's initial check-in to break event-correlation heuristics on reflective load + the immediate metadata exchange (CS 4.13+)
 * Client Max Post Post Size - Caps max POST body size to bypass DLP solutions (CS 4.13+)
 * Client Max Post Get Size - Controls chunked data size when Beacon posts via a GET header to bypass DLP solutions (CS 4.13+)
+* Custom Header - Adds one or more user defined `header "name" "value";` lines to the http-get and http-post sections of the profile (repeatable -Header flag). The headers are applied at the section level, so every beacon request (checkin, GET, POST) carries them. Useful for proxy/redirector routing: a reverse proxy can inspect the header value (e.g. uplink:8675309) along with the user agent and route the traffic to the correct team server endpoint. Omitting -Header leaves the profiles unchanged. YAML equivalent: `Header: "uplink:8675309;route:alpha"` (semicolon-separated).
 
 ### Stage
 This part of your profile controls how beacon is loaded into memory and edit the content of the beacon DLL. Some of the features used to modify the behaviour are:
@@ -299,6 +303,20 @@ The last option (8) is designed to input a custom profile. This option is design
 
 To do so, use the following options `-Customuri` and `-ProfilePath` along with `-Profile 8`. To use a different URI base for GET and POST, `-CustomuriGET` and  `-CustomuriPOST` should be used in place of `-Customuri`. While developing a profile, it’s highly recommended to use the native ./c2lint to verify everything is working. 
 
+### Custom Headers (Proxy Routing)
+All 7 built-in profiles and custom (8) profiles generated with the template placeholders above accept repeatable custom headers via `-Header key:value`. Each header is injected right after the `set uri` line in both the http-get and http-post sections, for example:
+```
+http-get {
+set uri "/owa/WXDNruEDzzdItGKmU5UTOCCqMcKvUjz ";
+
+	header "uplink" "8675309";
+	header "route" "alpha";
+
+client {
+...
+```
+This is intended for environments where a reverse proxy or redirector sits in front of the team server and routes incoming beacon traffic to the correct endpoint based on the user agent string plus the custom header value. Custom profile (8) authors can place `{{.Variables.HTTP_GET_HEADER}}` and `{{.Variables.HTTP_POST_HEADER}}` in their own templates to get the same behavior. Values are validated at generation time: each header must be `name:value` (split on the first colon) or SourcePoint exits with an error. When `-Header` is not specified, the variables render empty and profiles are byte-identical to previous versions.
+
 ## Sample Example 
 By combining these options into one profile you can create a highly effective beacon that can circumvent preventive and detective controls. While this remains an evolving cat-and-mouse game, combining the right options against a specific security stack can be quite effective. 
 
@@ -355,6 +373,7 @@ DriploadDelay: "" # Leave empty for random 100-200ms delay
 CheckinDelay: "" # ms; leave empty to omit (CS 4.13+)
 ClientMaxPostPostSize: "" # bytes; leave empty to omit (CS 4.13+ DLP bypass)
 ClientMaxPostGetSize: "" # bytes; leave empty to omit (CS 4.13+ DLP bypass)
+Header: "" # custom header(s) key:value; repeatable on CLI, semicolon-separated here (e.g. "uplink:8675309;route:alpha")
 ```
 
 
