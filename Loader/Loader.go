@@ -75,7 +75,7 @@ type Beacon_SSL struct {
 var num_Profile int
 var Post bool
 
-func GenerateOptions(stage, sleeptime, jitter, useragent, uri, customuri, customuriGET, customuriPOST, beacon_PE, processinject_min_alloc, Post_EX_Process_Name, metadata, injector, Host, Profile, ProfilePath, outFile, custom_cert, cert_password, CDN, CDN_Value, datajitter, Keylogger string, Forwarder bool, tasks_max_size string, tasks_proxy_max_size string, tasks_dns_proxy_max_size string, syscall_method string, httplib string, ThreadSpoof bool, beacongate string, eaf_bypass bool, rdll_use_syscalls bool, copy_pe_header bool, rdll_loader string, transform_obfuscate string, smartinject bool, sleep_mask bool, rdll_use_driploading bool, rdll_dripload_delay string, use_driploading bool, dripload_delay string, checkin_delay string, client_max_post_post_size string, client_max_post_get_size string) {
+func GenerateOptions(stage, sleeptime, jitter, useragent, uri, customuri, customuriGET, customuriPOST, beacon_PE, processinject_min_alloc, Post_EX_Process_Name, metadata, injector, Host, Profile, ProfilePath, outFile, custom_cert, cert_password, CDN, CDN_Value, datajitter, Keylogger string, Forwarder bool, tasks_max_size string, tasks_proxy_max_size string, tasks_dns_proxy_max_size string, syscall_method string, httplib string, ThreadSpoof bool, beacongate string, eaf_bypass bool, rdll_use_syscalls bool, copy_pe_header bool, rdll_loader string, transform_obfuscate string, smartinject bool, sleep_mask bool, rdll_use_driploading bool, rdll_dripload_delay string, use_driploading bool, dripload_delay string, checkin_delay string, client_max_post_post_size string, client_max_post_get_size string, custom_headers []string) {
 	Beacon_Com := &Beacon_Com{}
 	Beacon_Stage_p1 := &Beacon_Stage_p1{}
 	Beacon_Stage_p2 := &Beacon_Stage_p2{}
@@ -90,7 +90,7 @@ func GenerateOptions(stage, sleeptime, jitter, useragent, uri, customuri, custom
 	fmt.Println("[*] Preparing Varibles...")
 	HostStageMessage, Beacon_Com.Variables = GenerateComunication(stage, sleeptime, jitter, useragent, datajitter, tasks_max_size, tasks_proxy_max_size, tasks_dns_proxy_max_size, httplib, checkin_delay)
 	Beacon_PostEX.Variables = GeneratePostProcessName(Post_EX_Process_Name, Keylogger, ThreadSpoof)
-	Beacon_GETPOST.Variables = GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customuriPOST, CDN, CDN_Value, Profile, Forwarder, client_max_post_post_size, client_max_post_get_size)
+	Beacon_GETPOST.Variables = GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customuriPOST, CDN, CDN_Value, Profile, Forwarder, client_max_post_post_size, client_max_post_get_size, custom_headers)
 	var peIndex int
 	Beacon_Stage_p1.Variables, Beacon_Stage_p2.Variables, syscall_method, peIndex = GeneratePE(beacon_PE, syscall_method, beacongate, eaf_bypass, rdll_use_syscalls, copy_pe_header, rdll_loader, transform_obfuscate, smartinject, sleep_mask, rdll_use_driploading, rdll_dripload_delay)
 	Process_Inject.Variables = GenerateProcessInject(processinject_min_alloc, injector, use_driploading, dripload_delay)
@@ -251,7 +251,7 @@ func GeneratePostProcessName(Post_EX_Process_Name, Keylogger string, ThreadSpoof
 	return Beacon_PostEX.Variables
 }
 
-func GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customuriPOST, CDN, CDN_Value, Profile string, Forwarder bool, client_max_post_post_size string, client_max_post_get_size string) map[string]string {
+func GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customuriPOST, CDN, CDN_Value, Profile string, Forwarder bool, client_max_post_post_size string, client_max_post_get_size string, custom_headers []string) map[string]string {
 	Beacon_GETPOST := &Beacon_GETPOST{}
 	Beacon_GETPOST.Variables = make(map[string]string)
 	Beacon_GETPOST.Variables["Host"] = Host
@@ -314,6 +314,23 @@ func GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customur
 		Beacon_GETPOST.Variables["CDN"] = ""
 	}
 
+	if len(custom_headers) > 0 {
+		var lines []string
+		for _, custom_header := range custom_headers {
+			header_name, header_value, valid := ParseCustomHeader(custom_header)
+			if !valid {
+				log.Fatal("Error: Invalid custom header. Expected format: header-name:header-value (e.g. uplink:8675309)")
+			}
+			lines = append(lines, "\theader \""+header_name+"\" \""+header_value+"\";")
+		}
+		Beacon_GETPOST.Variables["HTTP_GET_HEADER"] = strings.Join(lines, "\n")
+		Beacon_GETPOST.Variables["HTTP_POST_HEADER"] = strings.Join(lines, "\n")
+	} else {
+		Beacon_GETPOST.Variables["HTTP_GET_HEADER"] = ""
+		Beacon_GETPOST.Variables["HTTP_POST_HEADER"] = ""
+	}
+
+
 	Beacon_GETPOST.Variables["number64"] = Utils.GenerateNumer(19340, 15370000)
 	Beacon_GETPOST.Variables["number86"] = Utils.GenerateNumer(19340, 15370000)
 
@@ -343,6 +360,20 @@ func GenerateHTTPVaribles(Host, metadata, uri, customuri, customuriGET, customur
 	}
 
 	return Beacon_GETPOST.Variables
+}
+
+// ParseCustomHeader splits a "name:value" custom header string (e.g. uplink:8675309)
+func ParseCustomHeader(header string) (string, string, bool) {
+	idx := strings.Index(header, ":")
+	if idx <= 0 || idx == len(header)-1 {
+		return "", "", false
+	}
+	name := strings.TrimSpace(header[:idx])
+	value := strings.TrimSpace(header[idx+1:])
+	if name == "" || value == "" {
+		return "", "", false
+	}
+	return name, value, true
 }
 
 func GeneratePE(beacon_PE string, syscall_method string, beacongate string, eaf_bypass bool, rdll_use_syscalls bool, copy_pe_header bool, rdll_loader string, transform_obfuscate string, smartinject bool, sleep_mask bool, rdll_use_driploading bool, rdll_dripload_delay string) (map[string]string, map[string]string, string, int) {

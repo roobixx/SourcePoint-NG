@@ -439,6 +439,7 @@ http-config {
 
 http-get {
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 
 client {
@@ -470,6 +471,7 @@ server {
 
 http-post {
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 {{.Variables.client_max_post_get_size}}
 
@@ -521,6 +523,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 client {
 
@@ -606,6 +609,7 @@ header "X-Via" "haproxy-www-w6k7";
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 
 client {
@@ -711,6 +715,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 client {
 
@@ -766,6 +771,7 @@ server {
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 {{.Variables.client_max_post_get_size}}
 set verb "GET";
@@ -852,6 +858,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 client {
 
@@ -900,6 +907,7 @@ header "Connection" "close";
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 {{.Variables.client_max_post_get_size}}
 set verb "GET";
@@ -986,6 +994,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 client {
 	header "Host" "{{.Variables.Host}}";
@@ -1017,6 +1026,7 @@ server {
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 
 client {
@@ -1057,6 +1067,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 
 client {
@@ -1087,6 +1098,7 @@ server {
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 
 client {
@@ -1125,6 +1137,7 @@ http-config {
 http-get {
 
 {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
 
 client {
@@ -1157,6 +1170,7 @@ server {
 http-post {
 
 {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 
 client {
@@ -1200,6 +1214,7 @@ http-get {
 
 
     {{.Variables.HTTP_GET_URI}}
+{{.Variables.HTTP_GET_HEADER}}
 
     client {
 
@@ -1222,6 +1237,7 @@ http-get {
 http-post {
 
     {{.Variables.HTTP_POST_URI}}
+{{.Variables.HTTP_POST_HEADER}}
 {{.Variables.client_max_post_post_size}}
 
     client {

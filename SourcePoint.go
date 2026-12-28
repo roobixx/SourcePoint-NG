@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"log"
+	"strings"
 
 	Loader "github.com/Tylous/SourcePoint/Loader"
 
@@ -58,6 +59,7 @@ type FlagOptions struct {
 	checkin_delay            string
 	client_max_post_post_size string
 	client_max_post_get_size string
+	headers                   []string
 }
 
 type conf struct {
@@ -107,6 +109,7 @@ type conf struct {
 	CheckinDelay         string `yaml:"CheckinDelay"`
 	ClientMaxPostPostSize string `yaml:"ClientMaxPostPostSize"`
 	ClientMaxPostGetSize string `yaml:"ClientMaxPostGetSize"`
+	Header                 string `yaml:"Header"`
 }
 
 func (c *conf) getConf(yamlfile string) *conf {
@@ -249,9 +252,20 @@ Example: "lznt1,rc4 \"64\",xor \"32\",base64"`)
 	checkin_delay := flag.String("CheckinDelay", "", "Delay in milliseconds before Beacon's initial check-in (CS 4.13+ - breaks event correlation on reflective load)")
 	client_max_post_post_size := flag.String("ClientMaxPostPostSize", "", "Maximum size in bytes of POST body (CS 4.13+ - bypass DLP solutions)")
 	client_max_post_get_size := flag.String("ClientMaxPostGetSize", "", "Maximum size in bytes of chunked data when posting via a GET header (CS 4.13+ - bypass DLP solutions)")
+	headers := []string{}
+	flag.Var(headerList{&headers}, "Header", `User defined custom HTTP header added to HTTP GET and HTTP POST blocks in key:value format: e.g. -Header "uplink:8675309". Repeatable - one header per occurrence`)
 	flag.Parse()
-	return &FlagOptions{stage: *stage, sleeptime: *sleeptime, jitter: *jitter, useragent: *useragent, uri: *uri, customuri: *customuri, customuriGET: *customuriGET, customuriPOST: *customuriPOST, beacon_PE: *beacon_PE, processinject_min_alloc: *processinject_min_alloc, Post_EX_Process_Name: *Post_EX_Process_Name, metadata: *metadata, injector: *injector, Host: *Host, Profile: *Profile, ProfilePath: *ProfilePath, outFile: *outFile, custom_cert: *custom_cert, cert_password: *cert_password, CDN: *CDN, CDN_Value: *CDN_Value, Yaml: *Yaml, Datajitter: *Datajitter, Keylogger: *Keylogger, Forwarder: *Forwarder, tasks_max_size: *tasks_max_size, tasks_proxy_max_size: *tasks_proxy_max_size, tasks_dns_proxy_max_size: *tasks_dns_proxy_max_size, syscall_method: *syscall_method, httplib: *httplib, threadspoof: *threadspoof, beacongate: *beacongate, eaf_bypass: *eaf_bypass, rdll_use_syscalls: *rdll_use_syscalls, copy_pe_header: *copy_pe_header, rdll_loader: *rdll_loader, transform_obfuscate: *transform_obfuscate, smartinject: *smartinject, sleep_mask: *sleep_mask, rdll_use_driploading: *rdll_use_driploading, rdll_dripload_delay: *rdll_dripload_delay, use_driploading: *use_driploading, dripload_delay: *dripload_delay, checkin_delay: *checkin_delay, client_max_post_post_size: *client_max_post_post_size, client_max_post_get_size: *client_max_post_get_size}
+	return &FlagOptions{stage: *stage, sleeptime: *sleeptime, jitter: *jitter, useragent: *useragent, uri: *uri, customuri: *customuri, customuriGET: *customuriGET, customuriPOST: *customuriPOST, beacon_PE: *beacon_PE, processinject_min_alloc: *processinject_min_alloc, Post_EX_Process_Name: *Post_EX_Process_Name, metadata: *metadata, injector: *injector, Host: *Host, Profile: *Profile, ProfilePath: *ProfilePath, outFile: *outFile, custom_cert: *custom_cert, cert_password: *cert_password, CDN: *CDN, CDN_Value: *CDN_Value, Yaml: *Yaml, Datajitter: *Datajitter, Keylogger: *Keylogger, Forwarder: *Forwarder, tasks_max_size: *tasks_max_size, tasks_proxy_max_size: *tasks_proxy_max_size, tasks_dns_proxy_max_size: *tasks_dns_proxy_max_size, syscall_method: *syscall_method, httplib: *httplib, threadspoof: *threadspoof, beacongate: *beacongate, eaf_bypass: *eaf_bypass, rdll_use_syscalls: *rdll_use_syscalls, copy_pe_header: *copy_pe_header, rdll_loader: *rdll_loader, transform_obfuscate: *transform_obfuscate, smartinject: *smartinject, sleep_mask: *sleep_mask, rdll_use_driploading: *rdll_use_driploading, rdll_dripload_delay: *rdll_dripload_delay, use_driploading: *use_driploading, dripload_delay: *dripload_delay, checkin_delay: *checkin_delay, client_max_post_post_size: *client_max_post_post_size, client_max_post_get_size: *client_max_post_get_size, headers: headers}
 
+}
+
+// headerList collects repeated -Header name:value flag occurrences into a slice.
+type headerList struct{ values *[]string }
+
+func (h headerList) String() string { return strings.Join(*h.values, ";") }
+func (h headerList) Set(v string) error {
+	*h.values = append(*h.values, v)
+	return nil
 }
 
 func main() {
@@ -312,6 +326,9 @@ func main() {
 		opt.checkin_delay = c.CheckinDelay
 		opt.client_max_post_post_size = c.ClientMaxPostPostSize
 		opt.client_max_post_get_size = c.ClientMaxPostGetSize
+		if c.Header != "" {
+			opt.headers = strings.Split(c.Header, ";")
+		}
 	}
 
 	if opt.outFile == "" {
@@ -326,5 +343,5 @@ func main() {
 	if (opt.customuriGET != "" && opt.customuriPOST == "") || (opt.customuriGET == "" && opt.customuriPOST != "") {
 		log.Fatal("Error: When using CustomuriGET/CustomuriPOST, both must be sepecified")
 	}
-	Loader.GenerateOptions(opt.stage, opt.sleeptime, opt.jitter, opt.useragent, opt.uri, opt.customuri, opt.customuriGET, opt.customuriPOST, opt.beacon_PE, opt.processinject_min_alloc, opt.Post_EX_Process_Name, opt.metadata, opt.injector, opt.Host, opt.Profile, opt.ProfilePath, opt.outFile, opt.custom_cert, opt.cert_password, opt.CDN, opt.CDN_Value, opt.Datajitter, opt.Keylogger, opt.Forwarder, opt.tasks_max_size, opt.tasks_proxy_max_size, opt.tasks_dns_proxy_max_size, opt.syscall_method, opt.httplib, opt.threadspoof, opt.beacongate, opt.eaf_bypass, opt.rdll_use_syscalls, opt.copy_pe_header, opt.rdll_loader, opt.transform_obfuscate, opt.smartinject, opt.sleep_mask, opt.rdll_use_driploading, opt.rdll_dripload_delay, opt.use_driploading, opt.dripload_delay, opt.checkin_delay, opt.client_max_post_post_size, opt.client_max_post_get_size)
+	Loader.GenerateOptions(opt.stage, opt.sleeptime, opt.jitter, opt.useragent, opt.uri, opt.customuri, opt.customuriGET, opt.customuriPOST, opt.beacon_PE, opt.processinject_min_alloc, opt.Post_EX_Process_Name, opt.metadata, opt.injector, opt.Host, opt.Profile, opt.ProfilePath, opt.outFile, opt.custom_cert, opt.cert_password, opt.CDN, opt.CDN_Value, opt.Datajitter, opt.Keylogger, opt.Forwarder, opt.tasks_max_size, opt.tasks_proxy_max_size, opt.tasks_dns_proxy_max_size, opt.syscall_method, opt.httplib, opt.threadspoof, opt.beacongate, opt.eaf_bypass, opt.rdll_use_syscalls, opt.copy_pe_header, opt.rdll_loader, opt.transform_obfuscate, opt.smartinject, opt.sleep_mask, opt.rdll_use_driploading, opt.rdll_dripload_delay, opt.use_driploading, opt.dripload_delay, opt.checkin_delay, opt.client_max_post_post_size, opt.client_max_post_get_size, opt.headers)
 }
